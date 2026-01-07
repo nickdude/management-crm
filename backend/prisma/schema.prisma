@@ -1,0 +1,1076 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER & AUTHENTICATION
+// ============================================
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatar        String?
+  role          UserRole @default(EMPLOYEE)
+  customRoleId  String?
+  customRole    CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+  isActive      Boolean  @default(true)
+  isEmailVerified Boolean @default(false)
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designationId String?
+  designation   Designation? @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  preferences   Json?     @default("{\"leadsView\":\"list\",\"opportunitiesView\":\"list\",\"tasksView\":\"list\"}")
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastLoginAt   DateTime?
+
+  // Relations
+  createdLeads  Lead[]   @relation("LeadCreator")
+  assignedLeads Lead[]   @relation("LeadAssignee")
+  createdOpportunities Opportunity[] @relation("OpportunityCreator")
+  assignedOpportunities Opportunity[] @relation("OpportunityAssignee")
+  activities    Activity[]
+  quotations    Quotation[] @relation("QuotationCreator")
+  orders        Order[]
+  createdTasks  Task[] @relation("TaskCreator")
+  assignedTasks Task[] @relation("TaskAssignee")
+  createdTransactions Transaction[] @relation("TransactionCreator")
+  notifications Notification[]
+  
+  @@index([tenantId])
+  @@index([customRoleId])
+  @@index([departmentId])
+  @@index([designationId])
+  @@index([email])
+  @@map("users")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  SALES_REP
+  EMPLOYEE
+  STAFF
+}
+
+// ============================================
+// CUSTOM ROLES & PERMISSIONS
+// ============================================
+
+model CustomRole {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  permissions Json     // Array of permission objects: [{ module: "leads", actions: ["create", "read", "update", "delete"] }]
+  isActive    Boolean  @default(true)
+  
+  // Relations
+  users       User[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("custom_roles")
+}
+
+// ============================================
+// ORGANIZATION STRUCTURE
+// ============================================
+
+model Department {
+  id           String   @id @default(uuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+
+  // Relations
+  designations Designation[]
+  users        User[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("departments")
+}
+
+model Designation {
+  id            String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  name          String
+  description   String?
+
+  // Relations
+  users         User[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([departmentId])
+  @@map("designations")
+}
+
+// ============================================
+// MULTI-TENANT
+// ============================================
+
+model Tenant {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  domain        String?  @unique
+  logo          String?
+  isActive      Boolean  @default(true)
+  plan          String   @default("free")
+  
+  // Subscription
+  subscriptionPlanId String?
+  subscriptionPlan   SubscriptionPlan? @relation(fields: [subscriptionPlanId], references: [id])
+  subscriptionStartDate DateTime?
+  subscriptionEndDate   DateTime?
+  subscriptionStatus    SubscriptionStatus @default(TRIAL)
+  trialEndsAt           DateTime?
+  
+  // Settings
+  settings      Json?
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  users         User[]
+  leads         Lead[]
+  opportunities Opportunity[]
+  products      Product[]
+  categories    Category[]
+  customers     Customer[]
+  quotations    Quotation[]
+  orders        Order[]
+  invoices      Invoice[]
+  warehouses    Warehouse[]
+  departments   Department[]
+  designations  Designation[]
+  tasks         Task[]
+  transactions  Transaction[]
+  notifications Notification[]
+  customRoles   CustomRole[]
+  
+  @@index([subscriptionPlanId])
+  @@index([subscriptionEndDate])
+  @@map("tenants")
+}
+
+model SubscriptionPlan {
+  id              String   @id @default(uuid())
+  name            String
+  slug            String   @unique
+  description     String?
+  price           Float
+  billingCycle    BillingCycle @default(MONTHLY)
+  features        Json     // Array of features
+  maxUsers        Int      @default(5)
+  maxLeads        Int      @default(1000)
+  maxStorage      Int      @default(1024) // MB
+  isActive        Boolean  @default(true)
+  isPopular       Boolean  @default(false)
+  
+  // Relations
+  tenants         Tenant[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@map("subscription_plans")
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  SUSPENDED
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+// ============================================
+// LEAD MANAGEMENT
+// ============================================
+
+model Lead {
+  id              String      @id @default(uuid())
+  tenantId        String
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Basic Info
+  firstName       String
+  lastName        String
+  email           String?
+  phone           String
+  company         String?
+  designation     String?
+  
+  // Lead Details
+  source          LeadSource
+  status          LeadStatus  @default(NEW)
+  priority        LeadPriority @default(MEDIUM)
+  score           Int         @default(0)
+  tags            String[]
+  
+  // Assignment
+  assignedToId    String?
+  assignedTo      User?       @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  createdById     String
+  createdBy       User        @relation("LeadCreator", fields: [createdById], references: [id])
+  
+  // Pipeline
+  stage           String      @default("new")
+  lostReason      String?
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  lastContactedAt DateTime?
+  convertedAt     DateTime?
+  
+  // Relations
+  activities      Activity[]
+  quotations      Quotation[]
+  tasks           Task[]
+  notes           Json?
+  customFields    Json?
+  
+  @@index([tenantId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([source])
+  @@map("leads")
+}
+
+enum LeadSource {
+  WEBSITE
+  FACEBOOK
+  GOOGLE_ADS
+  WHATSAPP
+  REFERRAL
+  MANUAL
+  IMPORT
+  API
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  NEGOTIATION
+  WON
+  LOST
+  INACTIVE
+}
+
+enum LeadPriority {
+  HOT
+  WARM
+  COLD
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// ============================================
+// OPPORTUNITY MANAGEMENT
+// ============================================
+
+model Opportunity {
+  id              String      @id @default(uuid())
+  tenantId        String
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Basic Info
+  name            String
+  description     String?
+  amount          Float       @default(0)
+  
+  // Opportunity Details
+  stage           OpportunityStage @default(QUALIFICATION)
+  probability     Int         @default(0)
+  source          OpportunitySource @default(OTHER)
+  type            OpportunityType   @default(NEW_BUSINESS)
+  priority        OpportunityPriority @default(MEDIUM)
+  tags            String[]
+
+  // Activities
+  activities     Activity[]
+  
+  // Contact Info
+  contactName     String?
+  contactEmail    String?
+  contactPhone    String?
+  company         String?
+  
+  // Assignment
+  assignedToId    String?
+  assignedTo      User?       @relation("OpportunityAssignee", fields: [assignedToId], references: [id])
+  createdById     String
+  createdBy       User        @relation("OpportunityCreator", fields: [createdById], references: [id])
+  
+  // Related Lead
+  leadId          String?
+  
+  // Dates
+  expectedCloseDate DateTime?
+  actualCloseDate   DateTime?
+  
+  // Loss tracking
+  lostReason      String?
+  competitorName  String?
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  // Relations
+  notes           Json?
+  customFields    Json?
+  tasks           Task[]
+  
+  @@index([tenantId])
+  @@index([assignedToId])
+  @@index([stage])
+  @@index([leadId])
+  @@map("opportunities")
+}
+
+// ============================================
+// TASK MANAGEMENT
+// ============================================
+
+model Task {
+  id             String        @id @default(uuid())
+  tenantId       String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  title          String
+  description    String?
+  status         TaskStatus    @default(TODO)
+  priority       TaskPriority  @default(MEDIUM)
+  dueDate        DateTime?
+  tags           String[]
+
+  assignedToId   String?
+  assignedTo     User?         @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  createdById    String
+  createdBy      User          @relation("TaskCreator", fields: [createdById], references: [id])
+
+  leadId         String?
+  lead           Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  opportunityId  String?
+  opportunity    Opportunity?  @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  activities     Activity[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([assignedToId])
+  @@map("tasks")
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  BLOCKED
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum OpportunityStage {
+  QUALIFICATION
+  NEEDS_ANALYSIS
+  PROPOSAL
+  NEGOTIATION
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum OpportunitySource {
+  LEAD_CONVERSION
+  WEBSITE
+  REFERRAL
+  PARTNER
+  CAMPAIGN
+  COLD_CALL
+  OTHER
+}
+
+enum OpportunityType {
+  NEW_BUSINESS
+  EXISTING_BUSINESS
+  RENEWAL
+  UPSELL
+}
+
+enum OpportunityPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+// ============================================
+// ACTIVITY TRACKING
+// ============================================
+
+model Activity {
+  id          String       @id @default(uuid())
+  tenantId    String
+  
+  type        ActivityType
+  title       String
+  description String?
+  status      String       @default("pending")
+  
+  // Relations
+  leadId      String?
+  lead        Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  taskId      String?
+  task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  
+  // Scheduling
+  scheduledAt DateTime?
+  completedAt DateTime?
+  
+  // Timestamps
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([taskId])
+  @@index([userId])
+  @@index([scheduledAt])
+  @@map("activities")
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  WHATSAPP
+  NOTE
+  TASK
+}
+
+// ============================================
+// CUSTOMER MANAGEMENT
+// ============================================
+
+model Customer {
+  id              String   @id @default(uuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Basic Info
+  name            String
+  email           String?
+  phone           String
+  company         String?
+  gstin           String?
+  
+  // Addresses
+  billingAddress  Json?
+  shippingAddress Json?
+  
+  // Credit Management
+  creditLimit     Float    @default(0)
+  creditUsed      Float    @default(0)
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  quotations      Quotation[]
+  orders          Order[]
+  invoices        Invoice[]
+  transactions    Transaction[]
+  
+  @@index([tenantId])
+  @@index([email])
+  @@map("customers")
+}
+
+// ============================================
+// PRODUCT & INVENTORY
+// ============================================
+
+model Category {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name        String
+  description String?
+  parentId    String?
+  parent      Category? @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  
+  // Relations
+  products    Product[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([tenantId])
+  @@map("categories")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Basic Info
+  name            String
+  description     String?
+  sku             String   @unique
+  barcode         String?
+  
+  // Category
+  categoryId      String?
+  category        Category? @relation(fields: [categoryId], references: [id])
+  
+  // Pricing
+  mrp             Float
+  costPrice       Float
+  sellingPrice    Float
+  discountPrice   Float?
+  
+  // Tax
+  hsnCode         String?
+  taxRate         Float    @default(0)
+  
+  // Inventory
+  trackInventory  Boolean  @default(true)
+  minStockLevel   Int      @default(0)
+  
+  // Status
+  isActive        Boolean  @default(true)
+  
+  // Media
+  images          String[]
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  stocks          Stock[]
+  quotationItems  QuotationItem[]
+  orderItems      OrderItem[]
+  invoiceItems    InvoiceItem[]
+  
+  @@index([tenantId])
+  @@index([sku])
+  @@map("products")
+}
+
+// ============================================
+// WAREHOUSE & STOCK
+// ============================================
+
+model Warehouse {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name        String
+  code        String
+  address     Json?
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  stocks      Stock[]
+  
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@map("warehouses")
+}
+
+model Stock {
+  id           String    @id @default(uuid())
+  
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  warehouseId  String
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  
+  quantity     Int       @default(0)
+  reserved     Int       @default(0)
+  available    Int       @default(0)
+  
+  // Batch Tracking
+  batchNumber  String?
+  serialNumber String?
+  expiryDate   DateTime?
+  
+  updatedAt    DateTime  @updatedAt
+  
+  @@unique([productId, warehouseId])
+  @@index([productId])
+  @@index([warehouseId])
+  @@map("stocks")
+}
+
+// ============================================
+// QUOTATION MANAGEMENT
+// ============================================
+
+model Quotation {
+  id              String      @id @default(uuid())
+  tenantId        String
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Quotation Details
+  quotationNumber String      @unique
+  version         Int         @default(1)
+  status          QuotationStatus @default(DRAFT)
+  
+  // Customer
+  customerId      String?
+  customer        Customer?   @relation(fields: [customerId], references: [id])
+  
+  // Lead
+  leadId          String?
+  lead            Lead?       @relation(fields: [leadId], references: [id])
+  
+  // Pricing
+  subtotal        Float       @default(0)
+  taxAmount       Float       @default(0)
+  discount        Float       @default(0)
+  total           Float       @default(0)
+  
+  // Terms
+  validUntil      DateTime?
+  termsConditions String?
+  notes           String?
+  
+  // Created By
+  createdById     String
+  createdBy       User        @relation("QuotationCreator", fields: [createdById], references: [id])
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  sentAt          DateTime?
+  viewedAt        DateTime?
+  acceptedAt      DateTime?
+  rejectedAt      DateTime?
+  
+  // Relations
+  items           QuotationItem[]
+  order           Order?
+  
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([leadId])
+  @@index([status])
+  @@map("quotations")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+model QuotationItem {
+  id           String     @id @default(uuid())
+  quotationId  String
+  quotation    Quotation  @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  
+  productId    String?
+  product      Product?   @relation(fields: [productId], references: [id])
+  
+  description  String
+  quantity     Float
+  unitPrice    Float
+  taxRate      Float      @default(0)
+  discount     Float      @default(0)
+  total        Float
+  
+  isOptional   Boolean    @default(false)
+  
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+// ============================================
+// ORDER MANAGEMENT
+// ============================================
+
+model Order {
+  id            String      @id @default(uuid())
+  tenantId      String
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  orderNumber   String      @unique
+  status        OrderStatus @default(PENDING)
+  
+  // Customer
+  customerId    String
+  customer      Customer    @relation(fields: [customerId], references: [id])
+  
+  // Quotation Reference
+  quotationId   String?     @unique
+  quotation     Quotation?  @relation(fields: [quotationId], references: [id])
+  
+  // Pricing
+  subtotal      Float       @default(0)
+  taxAmount     Float       @default(0)
+  discount      Float       @default(0)
+  total         Float       @default(0)
+  
+  // Payment
+  paymentStatus PaymentStatus @default(UNPAID)
+  paidAmount    Float       @default(0)
+  
+  // Fulfillment
+  shippingAddress Json?
+  deliveryDate  DateTime?
+  
+  // Created By
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  
+  // Timestamps
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relations
+  items         OrderItem[]
+  invoices      Invoice[]
+  
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([status])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  
+  description String
+  quantity    Float
+  unitPrice   Float
+  taxRate     Float    @default(0)
+  discount    Float    @default(0)
+  total       Float
+  
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// ============================================
+// INVOICE & BILLING
+// ============================================
+
+model Invoice {
+  id            String        @id @default(uuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  invoiceNumber String        @unique
+  type          InvoiceType   @default(INVOICE)
+  status        InvoiceStatus @default(DRAFT)
+  
+  // Customer
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  
+  // Order Reference
+  orderId       String?
+  order         Order?        @relation(fields: [orderId], references: [id])
+  
+  // Pricing
+  subtotal      Float         @default(0)
+  taxAmount     Float         @default(0)
+  discount      Float         @default(0)
+  total         Float         @default(0)
+  
+  // Payment
+  paymentStatus PaymentStatus @default(UNPAID)
+  paidAmount    Float         @default(0)
+  dueAmount     Float         @default(0)
+  
+  // Dates
+  invoiceDate   DateTime      @default(now())
+  dueDate       DateTime?
+  
+  // Notes
+  notes         String?
+  
+  // Timestamps
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  // Relations
+  items         InvoiceItem[]
+  transactions  Transaction[]
+  
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([status])
+  @@map("invoices")
+}
+
+enum InvoiceType {
+  INVOICE
+  PROFORMA
+  CREDIT_NOTE
+  DEBIT_NOTE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  
+  description String
+  quantity    Float
+  unitPrice   Float
+  taxRate     Float    @default(0)
+  discount    Float    @default(0)
+  total       Float
+  
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+// ============================================
+// ACCOUNTS & TRANSACTIONS
+// ============================================
+
+model Transaction {
+  id            String            @id @default(uuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Transaction Details
+  type          TransactionType
+  category      String            // e.g., "Sales", "Purchase", "Salary", "Rent", etc.
+  description   String
+  amount        Float
+  referenceNo   String?
+  
+  // Transaction Date
+  transactionDate DateTime        @default(now())
+  
+  // Relations
+  customerId    String?
+  customer      Customer?         @relation(fields: [customerId], references: [id])
+  
+  invoiceId     String?
+  invoice       Invoice?          @relation(fields: [invoiceId], references: [id])
+  
+  // Payment Details
+  paymentMethod String?           // Cash, Bank Transfer, Credit Card, etc.
+  paymentStatus PaymentStatus     @default(UNPAID)
+  
+  // Documents & Notes
+  documentUrl   String?
+  notes         String?
+  tags          String[]          @default([])
+  
+  // User Tracking
+  createdById   String
+  createdBy     User              @relation("TransactionCreator", fields: [createdById], references: [id])
+  
+  // Timestamps
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  
+  @@index([tenantId])
+  @@index([type])
+  @@index([category])
+  @@index([customerId])
+  @@index([invoiceId])
+  @@index([transactionDate])
+  @@index([paymentStatus])
+  @@map("transactions")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id            String            @id @default(uuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Recipient
+  userId        String?
+  user          User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Notification Details
+  type          NotificationType
+  category      NotificationCategory
+  title         String
+  message       String
+  description   String?
+  
+  // Related Entity
+  relatedType   String?           // "lead", "opportunity", "task", "product", "stock", etc.
+  relatedId     String?           // ID of the related entity
+  
+  // Status
+  isRead        Boolean           @default(false)
+  readAt        DateTime?
+  
+  // Action
+  actionUrl     String?           // URL to navigate to
+  
+  // Timestamps
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([type])
+  @@index([category])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  LEAD_ASSIGNED
+  OPPORTUNITY_ASSIGNED
+  LEAD_WON
+  LEAD_LOST
+  LEAD_CONVERTED
+  OPPORTUNITY_WON
+  OPPORTUNITY_LOST
+  PRODUCT_CREATED
+  PRODUCT_UPDATED
+  PRODUCT_DELETED
+  STOCK_LOW
+  STOCK_EXPIRED
+  STOCK_DEAD
+  STOCK_UPDATED
+  INVENTORY_ALERT
+  QUOTATION_SENT
+  QUOTATION_ACCEPTED
+  QUOTATION_REJECTED
+  INVOICE_CREATED
+  INVOICE_PAID
+  PAYMENT_RECEIVED
+  SYSTEM_ALERT
+}
+
+enum NotificationCategory {
+  TASK
+  LEAD
+  OPPORTUNITY
+  INVENTORY
+  QUOTATION
+  INVOICE
+  PAYMENT
+  SYSTEM
+}
+

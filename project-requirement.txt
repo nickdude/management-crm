@@ -1,0 +1,428 @@
+1️⃣ LEAD MANAGEMENT (Advanced)
+🔹 Lead Capture & Sources
+
+Multi-source lead capture
+
+Website forms
+
+Landing pages
+
+WhatsApp / Facebook / Google Ads
+
+Manual entry
+
+CSV / Excel import
+
+API-based lead ingestion (for integrations)
+
+Duplicate lead detection (email + phone + fuzzy match)
+
+Auto-tagging by source, campaign, location
+
+🔹 Lead Qualification & Scoring
+
+Configurable lead scoring rules
+
+Source-based score
+
+Engagement-based score
+
+Custom field-based score
+
+Hot / Warm / Cold classification
+
+Auto-priority assignment
+
+Lead aging (time since last activity)
+
+🔹 Lead Assignment & Routing
+
+Auto-assignment rules
+
+Round robin
+
+Territory-based
+
+Skill-based
+
+Availability-based
+
+Manual reassignment (manager/admin)
+
+Escalation rules if lead is untouched
+
+Ownership history tracking
+
+🔹 Lead Pipeline & Stages
+
+Customizable pipelines (per company/team)
+
+Drag & drop Kanban board
+
+Stage-level SLA tracking
+
+Conversion probability per stage
+
+Lost reason tracking
+
+🔹 Lead Activities & Follow-ups
+
+Call / Email / Meeting / WhatsApp logs
+
+Follow-up reminders
+
+Smart follow-up suggestions
+
+Activity timeline (360° lead view)
+
+Notes with mentions (@user)
+
+🔹 Automation & Workflows
+
+Event-based automation
+
+On lead creation
+
+On stage change
+
+On inactivity
+
+Auto email / WhatsApp triggers
+
+Task auto-creation
+
+Conditional branching workflows
+
+🔹 Reports & Analytics
+
+Funnel conversion reports
+
+Source-wise ROI
+
+Agent performance metrics
+
+Lead aging analysis
+
+Win/Loss ratio
+
+2️⃣ INVENTORY MANAGEMENT (Advanced)
+🔹 Product & Catalog Management
+
+Product variants (size, color, SKU)
+
+Multi-price support (MRP, cost, discounted)
+
+Product bundles & kits
+
+Category & sub-category hierarchy
+
+Barcode / QR code support
+
+🔹 Stock Management
+
+Real-time stock tracking
+
+Multi-warehouse support
+
+Batch & serial number tracking
+
+Expiry date management
+
+Stock reservation for quotations/orders
+
+🔹 Procurement & Vendors
+
+Vendor management
+
+Purchase orders
+
+GRN (Goods Received Notes)
+
+Partial receipt handling
+
+Vendor performance tracking
+
+🔹 Inventory Automation
+
+Low-stock alerts
+
+Auto-reorder rules
+
+Stock movement logs
+
+Adjustment approvals
+
+Damage & return handling
+
+🔹 Inventory Reports
+
+Stock valuation
+
+Fast/slow moving items
+
+Dead stock report
+
+Warehouse-wise availability
+
+Audit & reconciliation reports
+
+3️⃣ EMPLOYEE MANAGEMENT (Advanced)
+🔹 Employee Profiles
+
+Role-based employee profiles
+
+Skills & certifications
+
+Documents & KYC uploads
+
+Emergency contacts
+
+🔹 Role, Access & Hierarchy
+
+Role-based access control (RBAC)
+
+Permission-level control
+
+Reporting hierarchy
+
+Temporary role assignment
+
+🔹 Attendance & Productivity
+
+Attendance tracking (manual / biometric / geo-based)
+
+Working hours & overtime
+
+Task time tracking
+
+Productivity score
+
+🔹 Performance Management
+
+KPI configuration
+
+Sales target assignment
+
+Performance reviews
+
+Incentive & commission rules
+
+🔹 Leave & Policy Management
+
+Leave types & policies
+
+Approval workflows
+
+Holiday calendar
+
+Leave balance tracking
+
+4️⃣ ACCOUNT & BILLING MANAGEMENT (Advanced)
+🔹 Account Management
+
+Customer account profiles
+
+Multiple contacts per account
+
+Billing & shipping addresses
+
+Credit limit management
+
+🔹 Billing & Invoicing
+
+Automated invoice generation
+
+Partial & milestone billing
+
+Proforma invoices
+
+Recurring invoices (subscriptions)
+
+Credit & debit notes
+
+🔹 Taxation & Compliance
+
+GST / VAT / multi-tax support
+
+Tax slabs per product/service
+
+HSN/SAC codes
+
+Compliance-ready reports
+
+🔹 Payments
+
+Online payment gateway integration
+
+Offline payment entry
+
+Payment reconciliation
+
+Advance & partial payments
+
+Refund processing
+
+🔹 Financial Reports
+
+Outstanding & aging reports
+
+Revenue dashboards
+
+Profit & margin analysis
+
+Customer-wise ledger
+
+5️⃣ QUOTATION MANAGEMENT (Advanced)
+🔹 Quotation Creation
+
+Quotation templates
+
+Versioning (V1, V2, V3…)
+
+Dynamic pricing rules
+
+Discount approvals
+
+Auto tax calculations
+
+🔹 Quotation Lifecycle
+
+Draft → Sent → Viewed → Accepted → Rejected
+
+Validity period tracking
+
+Expiry reminders
+
+Acceptance via email link
+
+🔹 Product & Service Mapping
+
+Inventory-linked quotations
+
+Custom line items
+
+Optional items
+
+Upsell & cross-sell suggestions
+
+🔹 Conversion
+
+Convert quotation → Sales order
+
+Convert quotation → Invoice
+
+Inventory auto-reservation
+
+Approval chain
+
+🔹 Quotation Analytics
+
+Quote-to-win ratio
+
+Discount analysis
+
+Sales cycle duration
+
+Rep-wise quotation performance
+
+6️⃣ PLATFORM-LEVEL ADVANCED FEATURES
+🔹 Multi-Tenant SaaS
+
+Multiple companies (tenants)
+
+Isolated data per tenant
+
+Tenant-specific configurations
+
+White-label branding
+
+🔹 Security & Compliance
+
+JWT + Refresh tokens
+
+2FA / OTP login
+
+IP-based restrictions
+
+Audit logs (who did what)
+
+Data encryption (at rest & transit)
+
+🔹 Notifications
+
+Email, SMS, WhatsApp
+
+In-app notifications
+
+Notification preferences
+
+Scheduled reminders
+
+🔹 Integrations
+
+Email (Gmail, Outlook)
+
+WhatsApp APIs
+
+Payment gateways
+
+Accounting software
+
+Webhooks
+
+🔹 Reporting & Dashboards
+
+Custom report builder
+
+Export (PDF, Excel, CSV)
+
+Role-based dashboards
+
+Scheduled reports
+
+🔹 AI (Optional Advanced Layer)
+
+Lead scoring using ML
+
+Sales prediction
+
+Smart follow-up suggestions
+
+Chat-based CRM assistant
+
+7️⃣ ADMIN & CONFIGURATION
+
+Custom fields (per module)
+
+Workflow builder (UI-based)
+
+Approval matrix
+
+Data import/export
+
+Feature toggles
+
+Subscription & plan management
+
+
+==========================
+Super Admin:
+  Email: superadmin@crm.com
+  Password: password123
+
+Admin 1 (Tech Solutions Pvt Ltd):
+  Email: admin1@techsolutions.com
+  Password: password123
+  Staff: staff1.admin1@company.com to staff5.admin1@company.com
+
+Admin 2 (Global Enterprises Inc):
+  Email: admin2@globalent.com
+  Password: password123
+  Staff: staff1.admin2@company.com to staff5.admin2@company.com
+
+Admin 3 (Innovative Systems Ltd):
+  Email: admin3@innovative.com
+  Password: password123
+  Staff: staff1.admin3@company.com to staff5.admin3@company.com
+
+All staff passwords: password123
